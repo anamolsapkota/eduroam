@@ -1,6 +1,7 @@
 <?php
 
-define(BASE_DIR, '/var/www/idp-tu.nren.net.np/eduroam/');
+// Per server, edit only $site_baseurl and $allowed_domains below.
+define('BASE_DIR', dirname(__DIR__) . '/');
 
 require(BASE_DIR . 'db.php');
 require(BASE_DIR . 'includes/class.phpmailer.php');
