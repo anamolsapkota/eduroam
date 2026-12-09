@@ -35,8 +35,11 @@ function sendEmail($to, $fullname, $subject, $message) {
     ];
     
     // Check for missing required config
-    if (empty($config['mail_hostname']) || empty($config['mail_username']) || empty($config['mail_password']) || empty($config['admin_email'])) {
-        return ['success' => false, 'error' => 'Email configuration is incomplete'];
+    $missing = array_filter(['mail_hostname', 'mail_username', 'mail_password', 'admin_email'], function ($key) use ($config) {
+        return empty($config[$key]);
+    });
+    if ($missing) {
+        return ['success' => false, 'error' => 'Email configuration is incomplete (missing: ' . implode(', ', $missing) . ')'];
     }
     
     // Validate inputs
