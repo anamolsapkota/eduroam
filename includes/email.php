@@ -19,20 +19,36 @@ require_once __DIR__ . '/config.php';
  */
 function sendEmail($to, $fullname, $subject, $message) {
     global $mail_hostname, $mail_secure, $mail_port, $mail_username, $mail_password, 
-           $admin_email, $site_name, $allowed_domains;
-    
+           $admin_email, $site_name, $allowed_domains, $pdo;
+
+    // Per-server config.php files drift from the template, so fall back to rmsettings
+    // (shared with Polaris) for anything config.php did not set.
+    $db = [];
+    if ($pdo instanceof PDO) {
+        try {
+            $db = $pdo->query("SELECT vkey, data FROM rmsettings")->fetchAll(PDO::FETCH_KEY_PAIR);
+        } catch (PDOException $e) {
+            error_log("Email settings lookup failed: " . $e->getMessage());
+        }
+    }
+
     // Configuration with defaults
     $config = [
-        'mail_hostname' => $mail_hostname ?? '',
-        'mail_secure' => $mail_secure ?? 'tls',
-        'mail_port' => $mail_port ?? 587,
-        'mail_username' => $mail_username ?? '',
-        'mail_password' => $mail_password ?? '',
-        'admin_email' => $admin_email ?? '',
-        'site_name' => $site_name ?? 'Website',
+        'mail_hostname' => $mail_hostname ?: ($db['mail_hostname'] ?? ''),
+        'mail_secure' => $mail_secure ?: ($db['mail_secure'] ?? 'tls'),
+        'mail_port' => $mail_port ?: ($db['mail_port'] ?? 587),
+        'mail_username' => $mail_username ?: ($db['mail_username'] ?? ''),
+        'mail_password' => $mail_password ?: ($db['mail_password'] ?? ''),
+        'admin_email' => $admin_email ?: ($db['admin_email'] ?? ''),
+        'site_name' => $site_name ?: ($db['site_name'] ?? 'Website'),
         'allowed_domains' => $allowed_domains ?? [],
         'max_emails_per_hour' => 10
     ];
+
+    // Polaris setup never stores admin_email; send from the SMTP account itself.
+    if (empty($config['admin_email']) && filter_var($config['mail_username'], FILTER_VALIDATE_EMAIL)) {
+        $config['admin_email'] = $config['mail_username'];
+    }
     
     // Check for missing required config
     $missing = array_filter(['mail_hostname', 'mail_username', 'mail_password', 'admin_email'], function ($key) use ($config) {
