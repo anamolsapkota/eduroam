@@ -46,7 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reset_link'])) {
             if ($mailResult['success']) {
                 $success_alerts[] = "Password reset instructions sent to your email address.";
             } else {
-                $errors[] = $mailResult['error'];
+                error_log('Password reset email failed: ' . $mailResult['error']);
+                $errors[] = 'Could not send the reset email. Please contact the administrator.';
             }
         } else {
             $errors[] = "Email address not found.";

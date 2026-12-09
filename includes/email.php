@@ -54,13 +54,15 @@ function sendEmail($to, $fullname, $subject, $message) {
         return ['success' => false, 'error' => 'Email configuration is incomplete (missing: ' . implode(', ', $missing) . ')'];
     }
     
+    $fullname = substr((string) $fullname, 0, 100); // a long CSV name should not block the credentials email
+
     // Validate inputs
     $validation_result = validateEmailInputs($to, $fullname, $subject, $message);
     if (!$validation_result['valid']) {
         return ['success' => false, 'error' => $validation_result['error']];
     }
     
-    // Credentials may go to any address; only the eduroam username is domain-checked.
+    // No recipient domain check: credentials may go to any address (request.php checks the username).
     if (!class_exists('PHPMailer')) {
         require_once __DIR__ . '/class.phpmailer.php';
         require_once __DIR__ . '/class.smtp.php';
@@ -95,7 +97,7 @@ function sendEmail($to, $fullname, $subject, $message) {
  */
 function validateEmailInputs($to, $fullname, $subject, $message) {
     // Check if all required fields are present
-    if (empty($to) || empty($fullname) || empty($subject) || empty($message)) {
+    if (empty($to) || empty($subject) || empty($message)) {
         return ['valid' => false, 'error' => 'All fields are required'];
     }
     
@@ -105,10 +107,6 @@ function validateEmailInputs($to, $fullname, $subject, $message) {
     }
     
     // Check for reasonable length limits
-    if (strlen($fullname) > 100) {
-        return ['valid' => false, 'error' => 'Full name is too long (max 100 characters)'];
-    }
-    
     if (strlen($subject) > 200) {
         return ['valid' => false, 'error' => 'Subject is too long (max 200 characters)'];
     }
