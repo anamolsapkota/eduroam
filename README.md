@@ -11,23 +11,20 @@ To install and configure the Eduroam system, follow these steps:
     git clone https://github.com/anamolsapkota/eduroam.git
     ```
 
-2. Copy `db.example.php` to `db.php` and update the credentials to your Eduroam database:
+2. Copy `db.example.php` to `db.php` and point it at the same database as Polaris. Copy the host, name, user and password from `RAD_DB_*` in `polaris/includes/config.php`. Eduroam reads its settings, including SMTP, from Polaris's `rmsettings` table, so a different database means no email.
     ```
     cp db.example.php db.php
     ```
-    
-3. Copy `config.example.php` to `config.php` and update the credentials to your Eduroam database:
+
+3. Copy `config.example.php` to `config.php` and set `$site_baseurl` and `$allowed_domains` for this institution. Nothing else needs editing.
     ```
     cp includes/config.example.php includes/config.php
     ```
 
-4. Change the required configurations in the `includes/config.php` file:
-    ```
-    nano includes/config.php
-    ```
-
-5. Run the initialization script:
+4. Run the initialization script:
     Visit `https://yoursite.edu.np/eduroam/includes/init.php` in your browser.
+
+5. Set up email: open Admin, Settings, fill in the SMTP fields and Admin Email (the From address; with Gmail use the SMTP username), save, then send a test email. If it fails, the error names the missing setting.
 
 6. Set up the cron job for monitoring data collection (required for the Monitoring/Graphs page):
     ```
@@ -40,6 +37,13 @@ To install and configure the Eduroam system, follow these steps:
     55 23 * * * /usr/bin/php /var/www/yoursite/eduroam/scripts/backup_radius_log.php >/dev/null 2>&1
     ```
     This uploads the day's radius log to Google Drive via rclone at 23:55 each night.
+
+## Updating
+
+`db.php` and `includes/config.php` are not tracked, so `git pull` never changes them. After pulling, compare `includes/config.php` with the template and copy over any new lines:
+```
+git pull && diff includes/config.example.php includes/config.php
+```
 
 ## Usage
 
