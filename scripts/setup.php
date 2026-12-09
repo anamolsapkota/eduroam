@@ -14,9 +14,17 @@ function ask($question, $default = '', $secret = false)
     $hint = $default === '' ? '' : ($secret ? ' [keep current]' : " [$default]");
     echo $question . $hint . ': ';
     if ($secret) shell_exec('stty -echo 2>/dev/null');
-    $answer = trim((string) fgets(STDIN));
+    $line = fgets(STDIN);
+    if ($line === false) exit("\nInput ended, nothing more saved.\n");
+    $answer = trim($line);
     if ($secret) { shell_exec('stty echo 2>/dev/null'); echo "\n"; }
     return $answer === '' ? $default : $answer;
+}
+
+// Replace one line of a template with a PHP literal, without regex backreferences touching the value.
+function setLine($template, $pattern, $code)
+{
+    return preg_replace_callback($pattern, function () use ($code) { return $code; }, $template, 1);
 }
 
 function askValid($question, $default, $isValid, $secret = false)
@@ -37,8 +45,8 @@ if (!file_exists($dbFile)) {
     $polaris = [];
     $polarisConfig = dirname($root) . '/polaris/includes/config.php';
     if (is_readable($polarisConfig)) {
-        preg_match_all("/define\(\s*'RAD_DB_(HOST|NAME|USER|PASS)'\s*,\s*'([^']*)'/", file_get_contents($polarisConfig), $m, PREG_SET_ORDER);
-        foreach ($m as $row) $polaris[$row[1]] = $row[2];
+        preg_match_all('/define\(\s*([\'"])RAD_DB_(HOST|NAME|USER|PASS)\1\s*,\s*([\'"])((?:\\\\.|(?!\3).)*)\3/', file_get_contents($polarisConfig), $m, PREG_SET_ORDER);
+        foreach ($m as $row) $polaris[$row[2]] = stripslashes($row[4]);
         echo "Using Polaris database settings from $polarisConfig as defaults.\n";
     }
     $values = [
@@ -49,7 +57,7 @@ if (!file_exists($dbFile)) {
     ];
     $template = file_get_contents("$root/db.example.php");
     foreach ($values as $var => $value) {
-        $template = preg_replace('/^\$' . $var . '\s*=.*;$/m', '$' . $var . ' = ' . var_export($value, true) . ';', $template, 1);
+        $template = setLine($template, '/^\$' . $var . '\s*=.*;$/m', '$' . $var . ' = ' . var_export($value, true) . ';');
     }
     file_put_contents($dbFile, $template);
     echo "Wrote db.php\n";
@@ -62,12 +70,13 @@ if (!isset($pdo)) exit("\nCould not connect to the database. Fix db.php and run 
 $configFile = "$root/includes/config.php";
 if (!file_exists($configFile)) {
     $host = basename(dirname($root));
-    $guessDomain = preg_replace(['/^idp-/', '/\.nren\.net\.np$/'], '', $host) . '.edu.np';
-    $url = rtrim(ask('Site URL', "https://$host"), '/') . '/';
-    $domains = array_filter(array_map('trim', explode(',', ask('Allowed username domains, comma separated', $guessDomain))));
+    $isHost = strpos($host, '.') !== false; // /var/www/<host>/eduroam layout
+    $guessDomain = $isHost ? preg_replace(['/^idp-/', '/\.nren\.net\.np$/'], '', $host) . '.edu.np' : '';
+    $url = rtrim(askValid('Site URL', $isHost ? "https://$host" : '', $notEmpty), '/') . '/';
+    $domains = array_filter(array_map('trim', explode(',', askValid('Allowed username domains, comma separated', $guessDomain, $notEmpty))));
     $template = file_get_contents("$root/includes/config.example.php");
-    $template = preg_replace('/^\$site_baseurl\s*=.*;$/m', '$site_baseurl = ' . var_export($url, true) . ';', $template, 1);
-    $template = preg_replace('/\$allowed_domains = \[.*?\];/s', '$allowed_domains = ' . var_export(array_values($domains), true) . ';', $template, 1);
+    $template = setLine($template, '/^\$site_baseurl\s*=.*;$/m', '$site_baseurl = ' . var_export($url, true) . ';');
+    $template = setLine($template, '/\$allowed_domains = \[.*?\];/s', '$allowed_domains = ' . var_export(array_values($domains), true) . ';');
     file_put_contents($configFile, $template);
     echo "Wrote includes/config.php\n";
 }

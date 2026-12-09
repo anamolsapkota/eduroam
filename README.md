@@ -6,7 +6,7 @@ This repository contains the codebase for an Eduroam authentication system. Edur
 
 To install and configure the Eduroam system, follow these steps.
 
-**Quick setup:** after cloning (step 1), run `php scripts/setup.php` from the eduroam folder. It writes `db.php` (using Polaris's database settings) and `includes/config.php` if missing, creates the tables, asks for every email setting including the From address, and can send a test email. Re-run it any time to change settings; Enter keeps the current value. The manual steps below do the same by hand.
+**Quick setup:** after cloning (step 1), run `php scripts/setup.php` from the eduroam folder. It writes `db.php` (using Polaris's database settings) and `includes/config.php` if missing, creates the tables, asks for every email setting including the From address, and can send a test email. Re-run it any time to change email settings (Enter keeps the current value); it never overwrites an existing db.php or config.php. The manual steps below do the same by hand.
 
 1. Clone this repository:
     ```
