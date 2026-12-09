@@ -24,7 +24,7 @@ To install and configure the Eduroam system, follow these steps:
 4. Run the initialization script:
     Visit `https://yoursite.edu.np/eduroam/includes/init.php` in your browser.
 
-5. Set up email: open Admin, Settings, fill in the SMTP fields and Admin Email (the From address; with Gmail use the SMTP username), save, then send a test email to an address in an allowed domain. If it fails, the error names the missing setting.
+5. Set up email: open Admin, Settings, fill in the SMTP fields and From Email Address (with Gmail use the SMTP username), save, then send a test email. If it fails, the error names the missing setting. Credential emails can go to any address; only the eduroam username must be in an allowed domain.
 
 6. Set up the cron job for monitoring data collection (required for the Monitoring/Graphs page):
     ```

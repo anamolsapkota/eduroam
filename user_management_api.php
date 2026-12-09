@@ -30,6 +30,7 @@ if ($_SERVER['PHP_AUTH_USER'] !== $authUser || $_SERVER['PHP_AUTH_PW'] !== $auth
 
 // Include the config.php file
 require_once 'includes/config.php';
+require_once __DIR__ . '/includes/email.php';
 
 // Include database connection
 include 'db.php';
@@ -46,36 +47,6 @@ function um_generateRandomPassword($length = 12)
         $password .= $characters[rand(0, strlen($characters) - 1)];
     }
     return $password;
-}
-
-function um_sendEmail($to, $fullname, $subject, $message)
-{
-    global $mail_hostname, $mail_secure, $mail_port, $mail_username, $mail_password, $admin_email, $site_name;
-    if (empty($admin_email) && filter_var($mail_username, FILTER_VALIDATE_EMAIL)) $admin_email = $mail_username; // Polaris setup never stores admin_email
-
-    if (!class_exists('PHPMailer')) {
-        // PHPMailer not available; just skip sending but don't break API
-        return false;
-    }
-
-    $Mail = new PHPMailer();
-    $Mail->isSMTP();
-    $Mail->SMTPAuth   = true;
-    $Mail->Host       = $mail_hostname;
-    $Mail->SMTPSecure = $mail_secure;
-    $Mail->Port       = $mail_port;
-    $Mail->Username   = $mail_username;
-    $Mail->Password   = $mail_password;
-    $Mail->From       = $admin_email;
-    $Mail->FromName   = $site_name;
-    $Mail->addReplyTo($Mail->From, $Mail->FromName);
-    $Mail->isHTML(true);
-    $Mail->XMailer = $site_name;
-    $Mail->addAddress($to, $fullname);
-    $Mail->Subject = $subject;
-    $Mail->Body    = $message;
-
-    return $Mail->send();
 }
 
 // Ensure JSON header
@@ -184,7 +155,7 @@ function um_createUser()
                     </div>
                     </div>';
 
-            @um_sendEmail($email, $fullname, $subject, $message);
+            @sendEmail($email, $fullname, $subject, $message);
         }
 
         echo json_encode(['status' => 'success', 'message' => 'User created successfully', 'password' => $password]);

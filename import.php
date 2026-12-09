@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 require_once('includes/config.php');
+require_once __DIR__ . '/includes/email.php';
 
 // Function to generate a random password
 function generateRandomPassword($length = 8)
@@ -21,35 +22,6 @@ function generateRandomPassword($length = 8)
         $password .= $characters[rand(0, strlen($characters) - 1)];
     }
     return $password;
-}
-
-function sendEmail($to, $fullname, $subject, $message)
-{
-    global $mail_hostname, $mail_secure, $mail_port, $mail_username, $mail_password, $admin_email, $site_name;
-    if (empty($admin_email) && filter_var($mail_username, FILTER_VALIDATE_EMAIL)) $admin_email = $mail_username; // Polaris setup never stores admin_email
-
-    $Mail = new PHPMailer();
-    $Mail->isSMTP();
-    $Mail->SMTPAuth   = true;
-    $Mail->Host       = $mail_hostname;
-    $Mail->SMTPSecure = $mail_secure;
-    $Mail->Port       = $mail_port;
-    $Mail->Username   = $mail_username;
-    $Mail->Password   = $mail_password;
-    $Mail->From       = $admin_email;
-    $Mail->FromName   = $site_name;
-    $Mail->addReplyTo($Mail->From, $Mail->FromName);
-    $Mail->isHTML(true);
-    $Mail->XMailer = $site_name;
-    $Mail->addAddress($to, $fullname);
-    $Mail->Subject = $subject;
-    $Mail->Body = $message;
-    
-    if ($Mail->send()) {
-        echo 'Email sent successfully to ' . $to . '<br>';
-    } else {
-        echo 'Email could not be sent to ' . $to . ': ' . $Mail->ErrorInfo . '<br>';
-    }
 }
 
 try {
@@ -118,7 +90,8 @@ try {
                                 </div>
                                 </div>';
 
-                        sendEmail($email,$fullname,$subject,$message);
+                        $mailResult = sendEmail($email,$fullname,$subject,$message);
+                        echo $mailResult['success'] ? 'Email sent successfully to ' . $email . '<br>' : 'Email could not be sent to ' . $email . ': ' . $mailResult['error'] . '<br>';
 
                         echo 'User data inserted successfully<br />';
                         echo '-----------------------------------<br />';
