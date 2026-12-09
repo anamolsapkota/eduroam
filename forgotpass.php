@@ -2,38 +2,10 @@
 
 // Include config
 require_once 'includes/config.php';
+require_once __DIR__ . '/includes/email.php';
 
 $errors = array();
 $success_alerts = array();
-
-function sendEmail($to, $fullname, $subject, $message)
-{
-    global $mail_hostname, $mail_secure, $mail_port, $mail_username, $mail_password, $admin_email, $site_name;
-    if (empty($admin_email) && filter_var($mail_username, FILTER_VALIDATE_EMAIL)) $admin_email = $mail_username; // Polaris setup never stores admin_email
-
-    $Mail = new PHPMailer();
-    $Mail->isSMTP();
-    $Mail->SMTPAuth   = true;
-    $Mail->Host       = $mail_hostname;
-    $Mail->SMTPSecure = $mail_secure;
-    $Mail->Port       = $mail_port;
-    $Mail->Username   = $mail_username;
-    $Mail->Password   = $mail_password;
-    $Mail->From       = $admin_email;
-    $Mail->FromName   = $site_name;
-    $Mail->addReplyTo($Mail->From, $Mail->FromName);
-    $Mail->isHTML(true);
-    $Mail->XMailer = $site_name;
-    $Mail->addAddress($to, $fullname);
-    $Mail->Subject = $subject;
-    $Mail->Body = $message;
-
-    try {
-        $Mail->send();
-    } catch (Exception $e) {
-        throw new Exception('Message could not be sent. Mailer Error: ' . $Mail->ErrorInfo);
-    }
-}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reset_link'])) {
 
@@ -70,11 +42,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_reset_link'])) {
             $subject = "Password Reset | eduroam";
             $message = "Click the following link to reset your password: $resetLink";
 
-            try {
-                sendEmail($email, "User", $subject, $message);
+            $mailResult = sendEmail($email, "User", $subject, $message);
+            if ($mailResult['success']) {
                 $success_alerts[] = "Password reset instructions sent to your email address.";
-            } catch (Exception $e) {
-                $errors[] = $e->getMessage();
+            } else {
+                error_log('Password reset email failed: ' . $mailResult['error']);
+                $errors[] = 'Could not send the reset email. Please contact the administrator.';
             }
         } else {
             $errors[] = "Email address not found.";
