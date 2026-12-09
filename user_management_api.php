@@ -51,6 +51,7 @@ function um_generateRandomPassword($length = 12)
 function um_sendEmail($to, $fullname, $subject, $message)
 {
     global $mail_hostname, $mail_secure, $mail_port, $mail_username, $mail_password, $admin_email, $site_name;
+    $admin_email = $admin_email ?: $mail_username; // Polaris setup never stores admin_email
 
     if (!class_exists('PHPMailer')) {
         // PHPMailer not available; just skip sending but don't break API

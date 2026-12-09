@@ -9,6 +9,7 @@ $success_alerts = array();
 function sendEmail($to, $fullname, $subject, $message)
 {
     global $mail_hostname, $mail_secure, $mail_port, $mail_username, $mail_password, $admin_email, $site_name;
+    $admin_email = $admin_email ?: $mail_username; // Polaris setup never stores admin_email
 
     $Mail = new PHPMailer();
     $Mail->isSMTP();
